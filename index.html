@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Sport & Society Quiz</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f4f4f4;
+      padding: 20px;
+      max-width: 900px;
+      margin: auto;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    .intro {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .intro img {
+      max-width: 100px;
+      margin: 10px;
+    }
+    .question {
+      background: #fff;
+      padding: 15px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.1);
+    }
+    .question p {
+      font-weight: bold;
+    }
+    label {
+      display: block;
+      margin: 5px 0;
+    }
+    .wrong {
+      color: red;
+      font-weight: bold;
+    }
+    .result {
+      font-size: 1.2em;
+      font-weight: bold;
+      margin-top: 20px;
+      text-align: center;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 10px 5px;
+      font-size: 1em;
+      cursor: pointer;
+    }
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+  <h1>🏅 Sport & Society Quiz</h1>
+  <div class="intro">
+    <p>Test your knowledge of sports vocabulary and grammar!</p>
+   <img src="https://upload.wikimedia.org/wikipedia/commons/7/7e/Soccerball.svg" alt="Soccer Ball" />
+<img src="https://upload.wikimedia.org/wikipedia/commons/3/3e/Gold_medal_icon.svg" alt="Medal" />
+
+  </div>
+
+  <canvas id="fireworks"></canvas>
+  <div id="quiz"></div>
+  <div style="text-align:center;">
+    <button onclick="submitQuiz()">Submit Answers</button>
+    <button onclick="loadQuiz()">Start Again</button>
+  </div>
+  <div class="result" id="result"></div>
+
+  <audio id="correctSound" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+  <audio id="wrongSound" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"></audio>
+
+  <script> const questions = [
+  {q: "What is the role of a referee?", opts: ["To score goals", "To enforce the rules", "To coach the team", "To cheer players"], ans: 1},
+  {q: "Which word means neither team wins nor loses?", opts: ["Victory", "Draw", "Foul", "Challenge"], ans: 1},
+  {q: "‘You must not kick other players’ means…", opts: ["You can", "You must", "You must not", "You should"], ans: 2},
+  {q: "Comparative form of 'fast'?", opts: ["Faster", "Fastest", "Fastly", "More fast"], ans: 0},
+  {q: "Superlative form of 'strong'?", opts: ["Stronger", "Strongest", "More strong", "Most strong"], ans: 1},
+  {q: "Coach is…", opts: ["Fan", "Trainer", "Referee", "Player"], ans: 1},
+  {q: "Healthy means…", opts: ["Good condition", "Winning", "Fast", "Following rules"], ans: 0},
+  {q: "Group of players working together?", opts: ["Team", "Referee", "Fan", "Coach"], ans: 0},
+  {q: "Which is a modal verb?", opts: ["Run", "Should", "Victory", "Fast"], ans: 1},
+  {q: "Fans do this to support their team", opts: ["Cheer", "Rule", "Coach", "Injure"], ans: 0},
+  {q: "Object given to winners?", opts: ["Medal", "Ball", "Whistle", "Club"], ans: 0},
+  {q: "Opposite of win?", opts: ["Lose", "Draw", "Score", "Goal"], ans: 0},
+  {q: "Large place where matches are played?", opts: ["Stadium", "League", "Club", "Tournament"], ans: 0},
+  {q: "Past of 'win'?", opts: ["Wins", "Winning", "Won", "Win"], ans: 2},
+  {q: "Working together as a group is…", opts: ["Teamwork", "Competition", "Foul", "Rivalry"], ans: 0},
+  {q: "Desire to achieve something is…", opts: ["Motivation", "Referee", "Goal", "Medal"], ans: 0},
+  {q: "Competition between two teams is called…", opts: ["Match", "Coach", "Fan", "Club"], ans: 0},
+  {q: "Breaking the rules is a…", opts: ["Foul", "Victory", "Record", "Strategy"], ans: 0},
+  {q: "Plan for winning is a…", opts: ["Strategy", "Referee", "Score", "League"], ans: 0},
+  {q: "She broke the world…", opts: ["Record", "Goal", "Foul", "Team"], ans: 0},
+  {q: "A sports club belongs to a…", opts: ["League", "Fan", "Coach", "Whistle"], ans: 0},
+  {q: "Event to decide champion is…", opts: ["Tournament", "Stadium", "Foul", "Club"], ans: 0},
+  {q: "Person who watches the match is a…", opts: ["Fan", "Player", "Referee", "Coach"], ans: 0},
+  {q: "Sport you do for fun is a…", opts: ["Hobby", "League", "Record", "Goal"], ans: 0},
+  {q: "Being ___ is good for health", opts: ["Fit", "Injury", "Fan", "Club"], ans: 0},
+  {q: "Opponent in sport is a…", opts: ["Rival", "Fan", "Coach", "Club"], ans: 0},
+  {q: "Effort + practice = …", opts: ["Success", "Loss", "Draw", "Foul"], ans: 0},
+  {q: "Injured player suffers an…", opts: ["Injury", "Effort", "Victory", "Record"], ans: 0},
+  {q: "Spectators are called…", opts: ["Fans", "Players", "Referees", "Coaches"], ans: 0},
+  {q: "Players compete in a…", opts: ["Competition", "Fan", "Foul", "Mind"], ans: 0},
+  {q: "Training helps you stay…", opts: ["Fit", "Injury", "Rival", "Fan"], ans: 0},
+  {q: "Goal means…", opts: ["Point scored", "Match", "League", "Club"], ans: 0}
+];
+
+let currentQuestions = [];
+
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+}
+
+function loadQuiz() {
+  shuffle(questions);
+  currentQuestions = questions.slice(0, 15);
+  const quizDiv = document.getElementById("quiz");
+  quizDiv.innerHTML = "";
+  currentQuestions.forEach((q, i) => {
+    let optionsHtml = "";
+    q.opts.forEach((opt, idx) => {
+      optionsHtml += `<label><input type="radio" name="q${i}" value="${idx}"> ${opt}</label>`;
+    });
+    quizDiv.innerHTML += `<div class="question" id="question${i}">
+      <p>${i + 1}. ${q.q}</p>
+      ${optionsHtml}
+    </div>`;
+  });
+  document.getElementById("result").innerText = "";
+  stopFireworks();
+}
+
+function submitQuiz() {
+  const correctSound = document.getElementById("correctSound");
+  const wrongSound = document.getElementById("wrongSound");
+  let score = 0;
+
+  currentQuestions.forEach((q, i) => {
+    const selected = document.querySelector(`input[name="q${i}"]:checked`);
+    const questionDiv = document.getElementById(`question${i}`);
+    questionDiv.querySelectorAll("label").forEach(l => l.classList.remove("wrong"));
+
+    if (selected) {
+      const val = parseInt(selected.value);
+      if (val === q.ans) {
+        score++;
+        correctSound.currentTime = 0;
+        correctSound.play().catch(()=>{});
+      } else {
+        wrongSound.currentTime = 0;
+        wrongSound.play().catch(()=>{});
+        questionDiv.querySelectorAll("label")[val].classList.add("wrong");
+      }
+    } else {
+      questionDiv.classList.add("wrong");
+    }
+  });
+
+  let message = "";
+  if (score < 10) message = "You can do better! Start again!";
+  else if (score < 13) message = "Not bad, but...try it again!";
+  else if (score < 15) message = "Well done! Practice makes perfect!";
+  else {
+    message = "You are a star!";
+    launchFireworks();
+  }
+  document.getElementById("result").innerText = `Score: ${score}/15 – ${message}`;
+}
+
+document.addEventListener("DOMContentLoaded", loadQuiz);
+
+// Fireworks animation
+const canvas = document.getElementById("fireworks");
+const ctx = canvas.getContext("2d");
+let W = 0, H = 0;
+let particles = [];
+let running = false;
+let rafId = null;
+let timers = [];
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener("resize", resize);
+
+function rand(min, max) { return Math.random() * (max - min) + min; }
+function hsvToRgb(h, s, v) {
+  let f = (n, k = (n + h/60) % 6) => v - v*s*Math.max(Math.min(k,4 - k,1),0);
+  return [f(5)*255, f(3)*255, f(1)*255];
+}
+
+function createBurst(x, y) {
+  const hue = rand(0, 360);
+  for (let i = 0; i < 60; i++) {
+    const angle = rand(0, Math.PI * 2);
+    const speed = rand(1.5, 4);
+    const [r, g, b] = hsvToRgb(hue, 1, 1);
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: rand(50, 90),
+      alpha: 1,
+           color: `rgba(${r|0}, ${g|0}, ${b|0},`,
+      size: rand(2, 4)
+    });
+  }
+}
+
+function drawFireworks() {
+  ctx.clearRect(0, 0, W, H);
+  particles.forEach((p, i) => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life--;
+    p.alpha = p.life / 100;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fillStyle = p.color + p.alpha + ")";
+    ctx.fill();
+    if (p.life <= 0) particles.splice(i, 1);
+  });
+  rafId = requestAnimationFrame(drawFireworks);
+}
+
+function launchFireworks() {
+  if (running) return;
+  running = true;
+  for (let i = 0; i < 5; i++) {
+    timers.push(setTimeout(() => {
+      createBurst(rand(W * 0.2, W * 0.8), rand(H * 0.2, H * 0.8));
+    }, i * 500));
+  }
+  drawFireworks();
+}
+
+function stopFireworks() {
+  running = false;
+  cancelAnimationFrame(rafId);
+  timers.forEach(t => clearTimeout(t));
+  timers = [];
+  particles = [];
+  ctx.clearRect(0, 0, W, H);
+}
+</script>
+</body>
+</html>
